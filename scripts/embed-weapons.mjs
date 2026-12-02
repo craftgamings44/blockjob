@@ -9,7 +9,7 @@ const proj = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const htmlPath = path.join(proj, 'game', 'index.html');
 let html = readFileSync(htmlPath, 'utf8');
 
-const GLO = { knife: 'knife_pack.glb', sg: 'shotgun_pack.glb', rpg: 'rpg_pack.glb' };
+const GLO = { knife: 'knife_pack.glb', sg: 'shotgun_pack.glb', rpg: 'rpg_pack.glb', mp7: 'mp7_pack.glb' };
 // insert after the </script> that closes the rifleGLB tag
 const anchor = html.indexOf('id="rifleGLB"');
 if (anchor < 0) { console.error('rifleGLB anchor not found'); process.exit(1); }
