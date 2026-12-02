@@ -1,6 +1,6 @@
 {
   "name": "blockjob",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Blockjob desktop wrapper — loads the game from game/",
   "author": "craftgamings44",
   "main": "main.js",
@@ -10,8 +10,12 @@
     "dist:dir": "electron-builder --dir"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "electron": "^45.6.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "sharp": "^0.35.6"
   },
   "build": {
     "appId": "com.craftgammings.blockjob",
