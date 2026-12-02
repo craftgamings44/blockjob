@@ -4453,7 +4453,6 @@ function makeRig(key,cfg){ if(!document.getElementById(key+'GLB'))return;
       if(C.Fire&&!C.Fire.chain)C.Fire.chain=C.After?'After':'Idle';
       if(C.After)C.After.chain='Idle';if(C.Dry)C.Dry.chain='Idle';if(C.Draw)C.Draw.chain='Idle';
       if(C.Holster)C.Holster.chain='Idle';if(C.Reload)C.Reload.chain='Idle';if(C.Reload_Empty)C.Reload_Empty.chain='Idle';
-      rg.rng._all=true;
       rg.muzCam=cfg.muzScene?new THREE.Vector3(cfg.muzScene[0],cfg.muzScene[1],cfg.muzScene[2]).applyMatrix4(fit.matrix):null;
       for(const n in rg.w){rg.w[n]=n==='Idle'?1:0;rg.T[n]=rg.rng[n].s;}rigApply(rg);
       rg.ready=true;
@@ -4570,10 +4569,10 @@ function launchRocket(key){const W=WEAPONS[key];
 function updateRockets(dt){
   for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=dt;if(r.t>4){scene.remove(r.m);rockets.splice(i,1);continue;}
     const prev=r.m.position.clone(),step=r.v.clone().multiplyScalar(dt);
-    let boom=null;const fY=(FY||0)+.1;
+    let boom=null;
     for(let s=1;s<=4&&!boom;s++){
       const p=prev.clone().addScaledVector(step,s/4);
-      if(p.y<fY+FY)boom=p;
+      if(p.y<(FY||0)+.1)boom=p;
       else for(const so of solids){if(p.x>so.minx-.08&&p.x<so.maxx+.08&&p.z>so.minz-.08&&p.z<so.maxz+.08&&p.y>so.miny-.08&&p.y<so.maxy+.08){boom=p;break;}}
       if(!boom)for(const c of cops){if(c.state==='alive'&&c.pos.distanceTo(p)<1){boom=p.clone();boom.y=1;break;}}
       if(!boom)for(const c of civilians){if(c.state!=='dead'&&c.pos.distanceTo(p)<.8){boom=p.clone();boom.y=1;break;}}
