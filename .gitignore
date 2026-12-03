@@ -1,5 +1,5 @@
 node_modules/
 dist/
 build_assets/
-dist_dmg_v1/
+dist_dmg*/
 .DS_Store

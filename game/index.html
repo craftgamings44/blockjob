@@ -4455,7 +4455,11 @@ const RIG_DEF={
   rpg:{fitRotY:Math.PI,fitPos:[-0.09,-1.54,-0.03],muzScene:[-0.09,1.44,0.96]},
   mp7:{fitRotY:Math.PI,fitPos:[0.121,-1.518,0.014],muzScene:[-0.06,1.5,0.85]}};
 const usesRig=k=>{const r=RIGS[k];return !!(r&&r.ready);};
-function rigApply(rg){for(const n in rg.act){const a=rg.act[n];a.weight=rg.w[n];a.time=rg.T[n];}rg.mixer.update(0);}
+function rigApply(rg){const seen=new Set();
+  const ks=Object.keys(rg.w).sort((a,b)=>(rg.w[b]||0)-(rg.w[a]||0));
+  for(const n of ks){const a=rg.act[n];if(!a||seen.has(a))continue; // a shared action (knife Idle/Fire) is positioned once, by its highest-weight state
+    seen.add(a);a.weight=rg.w[n];a.time=rg.T[n];}
+  rg.mixer.update(0);}
 function rigAdvance(rg,dt){
   rg.walkW=lerp(rg.walkW||0,rg.rng.Walk?clamp((Math.hypot(P.vel.x,P.vel.z)-1.4)/2.6,0,1):0,Math.min(1,dt*8));
   rg.baseT+=dt;
@@ -4499,6 +4503,7 @@ function makeRig(key,cfg){ if(!document.getElementById(key+'GLB'))return;
         const rng={s:s0,e:e0,len:e0-s0};
         if(single){ // knife: split the single clip into an idle loop + one-shot attack
           const ri={s:cfg.idle[0],e:cfg.idle[1],len:cfg.idle[1]-cfg.idle[0]},ra={s:cfg.attack[0],e:e0,len:e0-cfg.attack[0]};
+          rg.act.Idle=act;rg.act.Fire=act;                      // same action drives both ranges
           rg.rng.Idle=ri;rg.clips.Idle={act,rng:ri};rg.w.Idle=0;rg.T.Idle=ri.s;
           rg.rng.Fire=ra;rg.clips.Fire={act,rng:ra,chain:'Idle'};rg.w.Fire=0;rg.T.Fire=ra.s;
           continue;}
@@ -4516,7 +4521,7 @@ function makeRig(key,cfg){ if(!document.getElementById(key+'GLB'))return;
         else if(/walk|run/.test(nm))st='Walk';
         if(!st)continue;
         rg.rng[st]=rng;
-        rg.clips[st]={act,rng};rg.w[st]=0;rg.T[st]=s0;}
+        rg.act[st]=act;rg.clips[st]={act,rng};rg.w[st]=0;rg.T[st]=s0;}
       const C=rg.clips;
       if(C.Fire&&!C.Fire.chain)C.Fire.chain=C.After?'After':'Idle';
       if(C.After)C.After.chain='Idle';if(C.Dry)C.Dry.chain='Idle';if(C.Draw)C.Draw.chain='Idle';
@@ -4526,7 +4531,7 @@ function makeRig(key,cfg){ if(!document.getElementById(key+'GLB'))return;
       rg.ready=true;
     },err=>console.warn(key+' GLB failed',err));
   }catch(e){console.warn(key+' GLB failed',e);}}
-for(const k of ['knife','sg','rpg'])makeRig(k,RIG_DEF[k]);
+for(const k of ['knife','sg','rpg','mp7'])makeRig(k,RIG_DEF[k]);
 
 
 function bombPose(){const B=V.bomb,H=bombHold;let k;
