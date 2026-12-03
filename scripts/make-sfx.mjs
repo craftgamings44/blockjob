@@ -161,27 +161,28 @@ function flameLoop() {
   return finish(out, .88);
 }
 
-function whoosh() {
-  const L = .4;
+function whoosh() { // physical swing: band-forward air rush, bands fade downward through the stroke
+  const L = .38;
   const w = white(secN(L));
-  const b1 = bp(w, 420, 2.2), b2 = bp(w, 1250, 3), b3 = bp(w, 2600, 3);
+  const bLow = bp(w, 460, 2.0), bMid = bp(w, 980, 2.6), bDeep = bp(w, 240, 2.6);
   const n = secN(L), o = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const t = i / SR, c = t / L;
-    const env = Math.sin(Math.PI * Math.pow(c, .8)) * Math.sin(Math.PI * c); // hump
-    const c1 = Math.max(0, 1 - Math.abs(c - .35) * 2.6), c2 = Math.max(0, 1 - Math.abs(c - .62) * 2.2);
-    o[i] = b1[i] * env + b2[i] * env * c1 * 1.3 + b3[i] * env * c2 * .8;
+    const env = Math.sin(Math.PI * Math.pow(Math.min(1, c / .92), .85)); // hump, ends quiet
+    const midGone = Math.max(0, 1 - c * 2.6);          // crisp band dies early
+    const deepRise = Math.max(0, (c - .45) * 2.2);     // air rush body grows late
+    o[i] = bLow[i] * env + bMid[i] * env * midGone * .7 + bDeep[i] * env * deepRise * .9;
   }
-  return finish(o, .8);
+  return finish(dcBlock(o), .72);
 }
 
-function hitThock() {
-  const L = .13;
-  const th = sweep(.08, 210, 68, .045);
-  const cl = bp(burst(.012, .004), 950, 3);
-  const zz = lp(burst(.05, .02), 500);
-  let out = mix([[th, 0, 1], [cl, 0, .55], [zz, .004, .4]], L);
-  return finish(dcBlock(out), .72);
+function hitThock() { // meaty impact: low thud + LP noise crunch + tiny high crackle (no tonal click)
+  const L = .14;
+  const th = sweep(.09, 185, 52, .05);
+  const crunch = lp(burst(.05, .016), 850);
+  const crk = hp(burst(.006, .002), 2600);
+  let out = mix([[th, 0, 1], [crunch, 0, .75], [crk, .0, .28]], L);
+  return finish(dcBlock(out), .74);
 }
 
 /* ---------- WAV writer ---------- */
