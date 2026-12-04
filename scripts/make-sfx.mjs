@@ -77,12 +77,12 @@ function finish(x, peak) {
   return o;
 }
 
-/* layer recipe: one gunshot */
+/* layer recipe: one gunshot — softer transient, thick body, master LP kills glassy highs */
 function gunshot(c) {
   const parts = [];
-  const crack = hp(burst(c.crackSec, c.crackSec / 6), c.crackFc);                      // sharp transient
-  parts.push([crack, 0, c.lvl ? 1 : 1]);
-  parts.push([hp(burst(c.crackSec * .7, c.crackSec / 8), c.crackFc * 2.2), 0, .55]);   // ultra-top sparkle
+  const crack = hp(burst(c.crackSec, c.crackSec / 6), c.crackFc);
+  parts.push([crack, 0, (c.crackLvl !== undefined ? c.crackLvl : 1) * .62]);
+  parts.push([hp(burst(c.crackSec * .7, c.crackSec / 8), c.crackFc * 2.2), 0, .3]);
   if (c.echo) parts.push([hp(burst(c.echo.sec, c.echo.sec / 8), c.echo.fct), c.echo.t, .22]);
   let body = lp(burst(c.nSec, c.nSec / 5), c.nFc);
   body = mix([[body, 0, 1], [sweep(c.bSec, c.f0, c.f1, c.bSec / 3.5), 0, 1]], c.bSec);
@@ -90,18 +90,18 @@ function gunshot(c) {
   if (c.snap) parts.push([bp(burst(c.snap.sec, c.snap.sec / 6), c.snap.fc, 3), c.snap.t, c.snap.lvl]);
   let out = mix(parts, c.sec);
   const tailSrc = lp(white(secN(c.sec)), c.tail.fc);
-  out = new Float32Array(mix([[out, 0, 1], [comb(tailSrc, c.tail.dl, c.tail.fb), 0, c.tail.lvl * (c.tail.decay || 1)], [lp(burst(c.sec, c.sec / 4), c.tail.fc), 0, c.tail.lvl]], c.sec));
-  return finish(out, c.peak || .92);
+  out = new Float32Array(mix([[out, 0, 1], [comb(tailSrc, c.tail.dl, c.tail.fb), 0, c.tail.lvl], [lp(burst(c.sec, c.sec / 4), c.tail.fc), 0, c.tail.lvl]], c.sec));
+  return finish(lp(out, c.masterLp || 8500), c.peak || .92);
 }
 
 /* ---------- weapons ---------- */
 const GUNS = {
-  glock:   { sec: .5,  crackSec: .0050, crackFc: 2600, sub: null, bSec: .085, f0: 140, f1: 45, nSec: .10, nFc: 480, bLvl: .80, bDelay: .001, snap: { t: .022, sec: .012, fc: 3100, lvl: .30 }, tail: { sec: .3, fc: 1000, dl: .038, fb: .42, lvl: .30 }, echo: { t: .075, sec: .09, fct: 2400 } },
-  smg:     { sec: .36, crackSec: .0042, crackFc: 2900, sub: null, bSec: .055, f0: 135, f1: 60, nSec: .07, nFc: 700, bLvl: .60, snap: { t: .014, sec: .010, fc: 3600, lvl: .24 }, tail: { sec: .2, fc: 1100, dl: .030, fb: .40, lvl: .24 }, echo: { t: .055, sec: .07, fct: 2600 } },
-  mp7:     { sec: .36, crackSec: .0038, crackFc: 3150, sub: null, bSec: .050, f0: 120, f1: 65, nSec: .06, nFc: 760, bLvl: .55, snap: { t: .012, sec: .009, fc: 3900, lvl: .28 }, tail: { sec: .22, fc: 1200, dl: .032, fb: .40, lvl: .26 }, echo: { t: .060, sec: .07, fct: 2800 } },
-  shotgun: { sec: .95, crackSec: .0072, crackFc: 1900, sub: null, bSec: .14,  f0: 100, f1: 32, nSec: .18, nFc: 380, bLvl: .95, snap: { t: .03, sec: .02, fc: 2400, lvl: .25 }, tail: { sec: .62, fc: 650, dl: .050, fb: .52, lvl: .44 }, echo: { t: .06, sec: .16, fct: 1600 }, peak: .95 },
-  rifle:   { sec: .60, crackSec: .0050, crackFc: 2300, sub: null, bSec: .095, f0: 125, f1: 42, nSec: .12, nFc: 520, bLvl: .78, snap: { t: .020, sec: .014, fc: 2900, lvl: .28 }, tail: { sec: .38, fc: 950, dl: .042, fb: .47, lvl: .36 }, echo: { t: .085, sec: .10, fct: 2200 } },
-  minigun: { sec: .26, crackSec: .0032, crackFc: 2700, sub: null, bSec: .040, f0: 115, f1: 68, nSec: .05, nFc: 800, bLvl: .42, snap: { t: .010, sec: .008, fc: 4200, lvl: .34 }, tail: { sec: .17, fc: 1300, dl: .028, fb: .42, lvl: .22 }, echo: { t: .050, sec: .06, fct: 3000 } }
+  glock:   { sec: .5,  crackSec: .0050, crackFc: 1500, crackLvl: .75, bSec: .09,  f0: 145, f1: 42, nSec: .11, nFc: 460, bLvl: .95, bDelay: .001, snap: { t: .024, sec: .012, fc: 2500, lvl: .22 }, tail: { sec: .34, fc: 850, dl: .038, fb: .44, lvl: .38 }, echo: { t: .075, sec: .09, fct: 1600 }, masterLp: 8200 },
+  smg:     { sec: .38, crackSec: .0042, crackFc: 1700, crackLvl: .62, bSec: .06,  f0: 140, f1: 55, nSec: .08, nFc: 620, bLvl: .72, snap: { t: .016, sec: .010, fc: 2900, lvl: .18 }, tail: { sec: .22, fc: 950, dl: .030, fb: .42, lvl: .32 }, echo: { t: .055, sec: .07, fct: 1800 }, masterLp: 8800 },
+  mp7:     { sec: .38, crackSec: .0038, crackFc: 1800, crackLvl: .58, bSec: .055, f0: 125, f1: 60, nSec: .07, nFc: 660, bLvl: .68, snap: { t: .014, sec: .009, fc: 3100, lvl: .2 }, tail: { sec: .24, fc: 1000, dl: .032, fb: .42, lvl: .33 }, echo: { t: .060, sec: .07, fct: 1900 }, masterLp: 9200 },
+  shotgun: { sec: .95, crackSec: .0072, crackFc: 1250, crackLvl: .8,  bSec: .15,  f0: 92,  f1: 28, nSec: .20, nFc: 360, bLvl: 1.1, snap: { t: .03, sec: .02, fc: 1900, lvl: .2 }, tail: { sec: .64, fc: 600, dl: .050, fb: .54, lvl: .5 }, echo: { t: .06, sec: .16, fct: 1400 }, peak: .95, masterLp: 6200 },
+  rifle:   { sec: .60, crackSec: .0050, crackFc: 1550, crackLvl: .7,  bSec: .1,   f0: 130, f1: 40, nSec: .13, nFc: 480, bLvl: .9, snap: { t: .022, sec: .014, fc: 2400, lvl: .22 }, tail: { sec: .4, fc: 850, dl: .042, fb: .48, lvl: .44 }, echo: { t: .085, sec: .10, fct: 1700 }, masterLp: 8000 },
+  minigun: { sec: .26, crackSec: .0032, crackFc: 1700, crackLvl: .55, bSec: .045, f0: 120, f1: 62, nSec: .055, nFc: 700, bLvl: .52, snap: { t: .010, sec: .008, fc: 3300, lvl: .24 }, tail: { sec: .18, fc: 1100, dl: .028, fb: .44, lvl: .3 }, echo: { t: .050, sec: .06, fct: 2000 }, masterLp: 9400 }
 };
 
 function rpgLaunch() {
