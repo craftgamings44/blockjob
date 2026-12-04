@@ -4539,10 +4539,10 @@ function makeC4(len,cast){const m=C4.tpl.clone(true);m.scale.setScalar(len/C4.tp
    melee attack = 1.36s+. Weight blending follows the rifle rig's pattern. */
 const RIGS={};
 const RIG_DEF={
-  knife:{fitRotY:Math.PI,fitPos:[0,-.28,-.03],splitClip:'anims',idle:[0,1.35],attack:[1.36,4.833],attackSp:2.8,hitT:2.15},
+  knife:{fitRotY:Math.PI,fitScale:.03,fitPos:[0,-.24,-.02],splitClip:'anims',idle:[0,1.35],attack:[1.36,4.833],attackSp:2.8,hitT:2.15},
   sg:{fitRotY:Math.PI,fitPos:[0,-0.216,0],muzScene:[-0.06,0.15,0.87]},
   rpg:{fitRotY:Math.PI,fitPos:[-0.09,-1.54,-0.03],muzScene:[-0.09,1.44,0.96]},
-  mp7:{fitRotY:Math.PI,fitPos:[0.121,-1.518,0.014],muzScene:[-0.06,1.5,0.85]}};
+  mp7:{fitRotY:Math.PI,fitPos:[0.121,-1.34,0.014],muzScene:[-0.06,1.5,0.85]}};
 const usesRig=k=>{const r=RIGS[k];return !!(r&&r.ready);};
 function rigApply(rg){const seen=new Set();
   const ks=Object.keys(rg.w).sort((a,b)=>(rg.w[b]||0)-(rg.w[a]||0));
@@ -4570,7 +4570,9 @@ function rigReloadAnim(k,rt){const rg=RIGS[k];const n=rg.clips.Reload_Empty?'Rel
 function makeRig(key,cfg){ if(!document.getElementById(key+'GLB'))return;
   const holder=new THREE.Group();holder.visible=false;vmAnchor.add(holder);
   const fit=new THREE.Group();fit.matrixAutoUpdate=false;
-  fit.matrix.makeRotationY(cfg.fitRotY);fit.matrix.setPosition(cfg.fitPos[0],cfg.fitPos[1],cfg.fitPos[2]);
+  fit.matrix.makeRotationY(cfg.fitRotY);
+  if(cfg.fitScale)fit.matrix.multiply(new THREE.Matrix4().makeScale(cfg.fitScale,cfg.fitScale,cfg.fitScale));
+  fit.matrix.setPosition(cfg.fitPos[0],cfg.fitPos[1],cfg.fitPos[2]);
   holder.add(fit);
   const rg=RIGS[key]={key,cfg,holder,fit,ready:false,act:{},rng:{},w:{},T:{},clips:{},cur:null,baseT:0,walkW:0,hitFired:false};
   try{
@@ -4616,6 +4618,7 @@ function makeRig(key,cfg){ if(!document.getElementById(key+'GLB'))return;
       if(C.After)C.After.chain='Idle';if(C.Dry)C.Dry.chain='Idle';if(C.Draw)C.Draw.chain='Idle';
       if(C.Holster)C.Holster.chain='Idle';if(C.Reload)C.Reload.chain='Idle';if(C.Reload_Empty)C.Reload_Empty.chain='Idle';
       rg.muzCam=cfg.muzScene?new THREE.Vector3(cfg.muzScene[0],cfg.muzScene[1],cfg.muzScene[2]).applyMatrix4(fit.matrix):null;
+      rg.rocketMesh=null;root.traverse(o=>{if(o.isSkinnedMesh&&o.material&&o.material.name==='rockets')rg.rocketMesh=o;}); // RPG warhead: hidden between launch and reload finish
       for(const n in rg.w){rg.w[n]=n==='Idle'?1:0;rg.T[n]=rg.rng[n].s;}rigApply(rg);
       rg.ready=true;
     },err=>console.warn(key+' GLB failed',err));
@@ -4673,7 +4676,8 @@ function vmReloadAnim(rt,empty){const rf=V.item==='gun'&&usesRifle(V.wk);let sp=
   if(rf){const n=empty?'Reload_Empty':'Reload';sp=R.rng[n].len/rt;rPlay(n,sp);}
   else if(V.item==='gun'&&usesRig(V.wk)&&RIGS[V.wk].clips.Reload){rigReloadAnim(V.wk,rt);sp=RIGS[V.wk].rng[empty&&RIGS[V.wk].clips.Reload_Empty?'Reload_Empty':'Reload'].len/rt;}
   sfxReload(rt,empty,sp,rf);}
-function vmReset(){V.item='gun';V.wk=P.weapon;V.pend=null;V.phase='idle';V.bomb.ph='idle';V.wasCar=true;V.lower=0;if(R.ready)rSnap('Fire');if(usesRig(V.wk))rigSnap(V.wk);}
+function vmReset(){V.item='gun';V.wk=P.weapon;V.pend=null;V.phase='idle';V.bomb.ph='idle';V.wasCar=true;V.lower=0;if(R.ready)rSnap('Fire');if(usesRig(V.wk))rigSnap(V.wk);
+  const rg=RIGS.rpg;if(rg&&rg.rocketMesh)rg.rocketMesh.visible=true;}
 function vmBoxVisible(){return V.item==='gun'&&!usesRifle(V.wk)&&!usesRig(V.wk)&&!WEAPONS[V.wk].mini&&!WEAPONS[V.wk].flame;}
 function vmUpdate(dt){
   if(AC){if(!relBuf)loadReloadBuf();} // weapon-shot samples preload in initAudio(); the reload clip keeps its lazy load
@@ -4720,6 +4724,7 @@ function knifeDamageHit(key){const W=WEAPONS[key];
   noiseAlert(P.pos,10);}
 function muzzleWorld(key){const rg=RIGS[key];return rg&&rg.muzCam?rg.muzCam.clone().applyMatrix4(vmAnchor.matrix):(camera.getWorldPosition(new THREE.Vector3()));}
 function launchRocket(key){const W=WEAPONS[key];
+  const rg=RIGS[key];if(rg&&rg.rocketMesh)rg.rocketMesh.visible=false;  // warhead leaves the tube visually
   const g=new THREE.Group();
   box(.1,.1,.3,0x46503c,0,0,-.12,{parent:g});
   const war=box(.075,.075,.16,0x8a9430,0,0,.14,{parent:g});
@@ -4992,7 +4997,8 @@ function updateTimers(dt){
   vmUpdate(dt);
   P.fireT=Math.max(0,P.fireT-dt);P.melee=Math.max(0,P.melee-dt);
   if(P.fireT<=0&&!P.reload&&V.item==='gun'&&V.phase==='idle'&&WEAPONS[P.weapon].rocket&&P.mag<=0&&P.reserve>0)startReload();
-  if(P.reload>0){P.reload-=dt;if(P.reload<=0){const n=Math.min(P.magSize-P.mag,P.reserve);P.mag+=n;P.reserve-=n;}}
+  if(P.reload>0){P.reload-=dt;if(P.reload<=0){const n=Math.min(P.magSize-P.mag,P.reserve);P.mag+=n;P.reserve-=n;
+    const rgr=RIGS['rpg'];if(rgr&&rgr.rocketMesh)rgr.rocketMesh.visible=true;}}
   flashT=Math.max(0,flashT-dt);flash.visible=flashT>0&&!P.inCar&&vmBoxVisible();flashLight.intensity=flashT>0&&!P.inCar?5:0;
   recoil*=Math.pow(.0005,dt);vm.position.set(.26,-.24-V.lower*.4+(P.reload>0?-.2:0)+(recoil<0?-.05*-recoil:0),-.5+recoil*.07);vm.rotation.x=recoil*.12;
   vm.visible=!P.inCar&&!G.glide&&vmBoxVisible();
@@ -5259,6 +5265,7 @@ P.weapon='pistol';P.ammo={};P.click=false;
 for(const k of WORDER)P.ammo[k]=WEAPONS[k].melee?{mag:0,reserve:0}:{mag:WEAPONS[k].mag,reserve:WEAPONS[k].reserve};
 function switchWeapon(k){if(!WEAPONS[k]||k===P.weapon||!save.weapons.includes(k))return;
   P.ammo[P.weapon]={mag:P.mag,reserve:P.reserve};P.weapon=k;P.mag=P.ammo[k].mag;P.reserve=P.ammo[k].reserve;P.magSize=WEAPONS[k].mag;P.reload=0;
+  if(k==='rpg'){const rg=RIGS.rpg;if(rg&&rg.rocketMesh)rg.rocketMesh.visible=true;}
   $('wname').textContent=WEAPONS[k].name;sfx.pick();}
 function startReload(){const W=WEAPONS[P.weapon];if(P.reload>0||P.mag>=W.mag||P.reserve<=0||V.item!=='gun'||V.phase!=='idle')return;
   const empty=P.mag<=0,rt=(empty&&W.reloadEmpty)?W.reloadEmpty:W.reload;P.reload=rt;P.magSize=W.mag;vmReloadAnim(rt,empty);}
